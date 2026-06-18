@@ -435,3 +435,11 @@ MASK: 0                         is mask=0x0 { export 0xffffffff:8; }
 :shr.85 RDlo, RSlosrc, shamt    is op=0x3f & funct=0x085 & RDlo & RSlosrc & shamt { RDlo = RSlosrc >> shamt:1; }
 :shr RDlo, RSlosrc, shamt       is op=0x3f & funct=0x08a & RDlo & RSlosrc & shamt { RDlo = RSlosrc >> shamt:1; }
 :shr RDlo, RShisrc, shamt       is op=0x3f & funct=0x08b & RDlo & RShisrc & shamt { RDlo = RShisrc >> shamt:1; }
+
+# Byte-swap the low 32 bits (network byte order). RE'd from IRON_PREP_CODE:
+# `ld.d rX; bswap rX; st.d rX` is an in-place 32-bit endian swap, and
+# `ld.w rX; bswap rX; shr rXl,0x10` swaps a 16-bit value via the 32-bit bswap.
+:bswap RD, RSsrc                is op=0x3f & funct=0x0d1 & RD & RSsrc {
+    local x:4 = RSsrc:4;
+    RD = zext( (x << 24) | ((x & 0x00ff0000) >> 8) | ((x & 0x0000ff00) << 8) | (x >> 24) );
+}
