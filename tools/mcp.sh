@@ -11,12 +11,15 @@
 # Decompiling/querying is just curl to http://127.0.0.1:8089 (see tools/mcp-q.sh).
 set -uo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-PORT=8089
+PORT="${MCP_PORT:-8089}"
+PROJECT_DIR="${MCP_PROJECT_DIR:-$REPO/firmware/mcp-project}"
+PROGRAM="${MCP_PROGRAM:-/IRON_PREP_CODE}"
+PROJECT_NAME="$(basename "$PROJECT_DIR" | sed 's/-project$//')"
 URL="http://127.0.0.1:${PORT}"
 cd "$REPO"
 
 free_port() {
-    pkill -9 -f GhidraMCPHeadlessServer 2>/dev/null || true
+    pkill -9 -f -- "GhidraMCPHeadlessServer.*--port ${PORT}\b" 2>/dev/null || true
     for _ in $(seq 1 40); do
         curl -sf "${URL}/check_connection" >/dev/null 2>&1 || return 0
         sleep 0.5
@@ -44,18 +47,18 @@ serve() {
     done
     exec java -Dghidra.home="$GHIDRA_INSTALL_DIR" -Dapplication.name=GhidraMCP -Xmx4g -cp "$cp" \
         com.xebyte.headless.GhidraMCPHeadlessServer \
-        --project "$REPO/firmware/mcp-project" --program /IRON_PREP_CODE \
+        --project "$PROJECT_DIR" --program "$PROGRAM" \
         --port "$PORT" --bind 127.0.0.1
 }
 
 wait_ready() {
-    for _ in $(seq 1 120); do
-        if curl -sf "${URL}/list_open_programs" 2>/dev/null | grep -q IRON_PREP_CODE; then
+    for _ in $(seq 1 180); do
+        if curl -sf "${URL}/list_open_programs" 2>/dev/null | grep -qE '"count":[1-9]'; then
             echo "READY $(curl -s ${URL}/list_open_programs)"; exit 0
         fi
         sleep 1
     done
-    echo "TIMEOUT: server not ready after 120s; tail /tmp/mcp-server.log"; exit 1
+    echo "TIMEOUT: server on port ${PORT} not ready after 180s"; exit 1
 }
 
 case "${1:-}" in
