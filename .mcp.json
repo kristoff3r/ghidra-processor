@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "ghidra-mcp": {
+      "command": "${GHIDRA_MCP_PYTHON}",
+      "args": ["${GHIDRA_MCP_BRIDGE}", "--transport", "stdio"],
+      "env": {
+        "GHIDRA_MCP_URL": "http://127.0.0.1:8089",
+        "PYTHONIOENCODING": "utf-8"
+      }
+    }
+  }
+}
