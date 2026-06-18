@@ -26,13 +26,18 @@ public class IriscPrepFast extends GhidraScript {
         cmd.applyTo(currentProgram, monitor);
         long t1 = System.currentTimeMillis();
 
+        // Function starts: the canonical prologue `csr.r r3l, retaddr`
+        // (encoded 0x480300bc) begins almost every function — far more reliable
+        // than call targets (which land in data and split functions mid-body).
         int insns = 0;
         TreeSet<Address> starts = new TreeSet<>();
         starts.add(currentProgram.getMinAddress());
         for (Instruction ins : currentProgram.getListing().getInstructions(true)) {
             insns++;
-            if (ins.getFlowType().isCall()) {
-                for (Address t : ins.getFlows()) starts.add(t);
+            byte[] b = ins.getBytes();
+            if (b.length == 4 && b[0] == (byte)0x48 && b[1] == (byte)0x03
+                    && b[2] == (byte)0x00 && b[3] == (byte)0xbc) {
+                starts.add(ins.getAddress());
             }
         }
         long t2 = System.currentTimeMillis();
